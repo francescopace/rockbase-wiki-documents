@@ -1,107 +1,95 @@
 ---
 sidebar_position: 3
 title: ESPectre × NM-CYD-C5 Usage Guide
-description: ESPectre firmware provisioning, screen operation, Home Assistant integration, and troubleshooting
+description: Build the ESPectre 3.x touchscreen example, connect to Wi-Fi, and add the NM-CYD-C5 to Home Assistant.
 ---
 
 # ESPectre × NM-CYD-C5 Usage Guide
 
-This guide applies to the NM-CYD-C5 running the ESPectre adapted firmware. The firmware provides WiFi CSI human motion detection, a real-time on-screen curve, touch threshold adjustment, one-tap calibration, Home Assistant integration, and a web console.
+Use the [NM-CYD-C5 example](https://github.com/francescopace/espectre/blob/3.2.3/src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml) to see motion and adjust sensitivity on the touchscreen. Home Assistant is optional. The standard ESP32-C5 firmware leaves the screen blank.
 
-## Feature Overview
+This guide uses **ESPectre 3.2.3**. If your screen shows `THR +0.5`, see [Earlier firmware](#earlier-firmware) below.
 
-| Feature | Access |
-|---------|--------|
-| MVS / ML motion detection | Runs automatically on the device |
-| Movement curve and Threshold line | Device screen |
-| Manual threshold adjustment | Screen buttons, Home Assistant, or web console |
-| NBVI auto-calibration | Screen `CALIBRATE` button or Home Assistant entity |
-| Home Assistant integration | Native ESPHome API |
-| Entity viewing, logs, and OTA | Browser at the device IP |
-| 25 Hz real-time curve | Web Bluetooth monitor |
+## Build and install the display firmware
 
-![ESPectre main screen](/img/applications/espectre/c5-espectre.png)
+Download the [ESPectre 3.2.3 source](https://github.com/francescopace/espectre/tree/3.2.3) using **Code → Download ZIP**, or check out that tag. Keep the whole directory together. The display example includes the C5 configuration, the ESPHome component, and the SDK from this checkout.
+
+Follow the [CLI setup instructions](https://github.com/francescopace/espectre/blob/3.2.3/docs/CLI.md#local-build-prerequisites) to install the Python dependencies. In the repository root, next to the `espectre` command, save this file as **`rockbase-c5.yaml`**. It gives the five display entities names so ESPHome also exposes them to Home Assistant.
+
+```yaml
+packages:
+  display_board: !include src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml
+
+espectre:
+  movement_sensor:
+    name: Movement Score
+  motion_sensor:
+    name: Motion Detected
+  threshold_number:
+    name: Threshold
+  calibration_active_sensor:
+    name: Calibration Active
+  recalibrate_button:
+    name: Recalibrate
+```
+
+Connect the NM-CYD-C5 with a USB data cable. Run these commands from the same directory. On Windows, replace `./espectre` with `.\espectre.cmd`.
+
+```bash
+./espectre esphome config --chip c5 --config rockbase-c5.yaml
+./espectre esphome build --chip c5 --config rockbase-c5.yaml
+./espectre esphome flash --chip c5 --config rockbase-c5.yaml
+```
+
+For later updates, rebuild with the same configuration. To upload over Wi-Fi, add `--device` followed by the IP address on the screen to the flash command.
 
 ## First-Time Provisioning
 
-The device has no saved WiFi credentials on first boot and automatically starts a provisioning hotspot:
+1. If the screen shows `NO WIFI`, connect your phone or computer to **ESPectre Fallback**.
+2. Open `http://192.168.4.1` if the setup page does not appear automatically.
+3. Choose a 2.4 GHz network and enter the password. The ESP32-C5 also supports 5 GHz, but detection quality on that band has not been characterized.
+4. Wait for the IP address to appear at the top left. Leave the room still while the default Lightweight profile calibrates.
 
-1. On your phone or computer, connect to the WiFi hotspot named **`ESPectre Fallback`**.
-2. Wait for the browser to open the provisioning page automatically; if it does not, visit `http://192.168.4.1`.
-3. Select the **2.4 GHz WiFi** network in your environment and enter the password.
-4. The device reboots and connects to WiFi automatically.
-5. Once connected, the device IP address is shown in the top-left corner of the screen; a yellow `NO WIFI` is displayed when not connected.
-
-ESPectre performs detection over 2.4 GHz WiFi CSI, so a 5 GHz network cannot be used for motion sensing. Provisioning can also be completed via BLE Improv in the Home Assistant mobile app.
-
-![Screen when WiFi is disconnected](/img/applications/espectre/c5-no-wifi.png)
-
-## Adding to Home Assistant
-
-Make sure the NM-CYD-C5 and Home Assistant are on the same network, then follow these steps:
-
-1. In Home Assistant, open **Settings → Devices & Services → Add Integration**, and install or select **ESPHome**.
-2. Wait for the device to be discovered automatically via mDNS; the default hostname is `espectre`.
-3. If it is not discovered automatically, enter the IP address shown on the screen manually, using port `6053`.
-4. Confirm the connection to finish adding the device.
-
-![Adding the ESPHome device in Home Assistant](/img/applications/espectre/esphome-add.png)
-
-The following entities are available after adding:
-
-| Entity | Type | Description |
-|--------|------|-------------|
-| Movement Score | sensor | Current motion score; also the data source of the on-screen curve |
-| Motion Detected | binary_sensor | Motion state after thresholding and hysteresis |
-| Threshold | number | Manual detection threshold, range 0–10 |
-| Calibrate | switch | Triggers recalibration; turns off automatically when done |
-| WiFi Signal | sensor | Current WiFi signal strength in dBm |
-
-![ESPectre entities in Home Assistant](/img/applications/espectre/esphome.png)
+You can also configure Wi-Fi over USB with Improv Serial. From the repository root, run `./espectre provision --chip c5 --frontend esphome --ssid MyNetwork` with your network name.
 
 ## Screen Operation
 
-- **Curve area**: shows about 4.5 minutes of scrolling history. Curve segments below the threshold are cyan; segments above the yellow threshold line are red.
-- **THR -0.5 / +0.5**: adjusts the manual threshold in 0.5 steps; changes take effect immediately.
-- **CALIBRATE**: starts NBVI recalibration. Calibration takes about 10 seconds — do not move the device and keep the detection area clear of people during this time.
-- **Status text**: `MOTION` means motion is detected, `IDLE` means the environment is static, `CALIBRATING` means calibration is in progress, and `BOOT` means the device is starting up.
+Walk across the room after calibration. Watch for `IDLE` to change to `MOTION`. The graph shows about 68 seconds of movement scores. Segments above the dashed yellow threshold turn red. The motion indicator uses consecutive readings, so a single red segment may leave the display on `IDLE`.
 
-If you get too many false positives, raise the threshold slightly; if you get too many missed detections, lower it slightly. When the device position or room layout changes, recalibrate first, then make small manual adjustments.
+| Control | When to use it |
+|---------|----------------|
+| `THR +0.05` | Raise the threshold if the sensor reports motion in an empty room. |
+| `THR -0.05` | Lower the threshold if the sensor misses movement. |
+| `CALIBRATE` | Recalibrate after changing the room layout. Keep the room still until `CALIBRATING...` clears. |
 
-## Web Console
+The threshold ranges from 0 to 1. Manual changes take effect immediately and last until recalibration or restart. Restart the board after moving it to a new location.
 
-Visit `http://<device-ip>/` on the same LAN to:
+## Adding to Home Assistant
 
-- View the states of entities such as Movement Score and Motion Detected;
-- Adjust the Threshold or trigger Calibrate;
-- View the device logs in real time;
-- Upload `firmware.ota.bin` for an OTA update.
+1. Put the board and Home Assistant on the same network.
+2. In **Settings → Devices & services**, look for the ESPHome device named `espectre-` followed by the last six digits of its MAC address. Select **Configure**.
+3. If discovery fails, select **Add integration → ESPHome** and enter the IP address on the screen and port `6053`.
 
-The default configuration has no web access password and should only be used on a trusted LAN. To restrict access, enable `web_server.auth` in the firmware YAML.
+Use **Motion Detected** as an automation trigger. **Movement Score** and **Threshold** correspond to the graph and its dashed line. **Recalibrate** starts calibration, and **Calibration Active** reports its progress as on or off. **Detection Profile** selects Lightweight or High Accuracy. **WiFi Signal** shows the signal strength in dBm.
 
-## Bluetooth Live Monitor
+## Web tools
 
-When you need a higher curve refresh rate than the device screen provides, use `micro-espectre/espectre-monitor.html` from the ESPectre repository. Open the page in Chrome or Edge with Web Bluetooth support, connect to the device, and view the 25 Hz Movement and Threshold curves, as well as adjust the threshold with a slider.
-
-## Daily Usage Tips
-
-- Avoid large metal obstructions between the device and the router;
-- Do not place the device too close to the router — keep at least 50 cm of distance;
-- Recalibrate when the device is moved, furniture is rearranged, or false positives/negatives become noticeable;
-- Keep the room still during calibration and avoid people walking through the detection area;
-- After a brief WiFi disconnect, the device reconnects automatically and CSI detection resumes.
+On the same trusted network, open [ESPectre Device settings](https://espectre.dev/tools/device-settings/) and enter the IP address on the display. This example uses Direct HTTP. Use ESPHome for firmware updates.
 
 ## Troubleshooting
 
 | Symptom | Solution |
 |---------|----------|
-| Screen shows `NO WIFI` | Connect to the `ESPectre Fallback` hotspot and provision again, making sure to select a 2.4 GHz network |
-| Device web page cannot be opened | Confirm your computer and the device are on the same subnet, and that the current firmware has `web_server` enabled |
-| Home Assistant cannot find the device | Check the subnet and VLAN; or add it manually with the IP address shown on the screen and port `6053` |
-| Touch buttons unresponsive or offset | Adjust the four boundary values of `touchscreen.calibration` in the YAML |
-| Unstable calibration results | Recalibrate with a still environment, and check the distance and signal quality between the device and the router |
-| Too many false positives | Recalibrate first, then raise the threshold gradually |
-| Too many missed detections | Recalibrate first, then lower the threshold gradually |
-| How to update the firmware | Upload the OTA firmware from the web console, or upload over WiFi via ESPHome |
+| The board connects, but the display is blank | Check that you built and flashed `rockbase-c5.yaml` with the display package. |
+| The screen still shows `NO WIFI` | Check the network credentials and try USB provisioning. |
+| Motion and threshold are missing in Home Assistant | Check the five names in `rockbase-c5.yaml`, then rebuild and upload that file. ESPHome keeps entities with only an ID internal. |
+| The touch buttons are offset | Adjust the four values in `touchscreen.calibration` in the [display configuration](./espectre-nm-cyd-c5). |
+| Motion readings are unstable | Check [sensor placement](https://espectre.dev/guides/placement/) and recalibrate with the room still. |
 
-For the hardware mapping and refresh mechanism, see [ESPectre Implementation on NM-CYD-C5](./espectre-nm-cyd-c5).
+## Earlier firmware
+
+Check the version when using the [RockBase IoT Web Flasher](https://flash.rockbaseiot.com). The pictures below show the earlier 2.x interface. Its threshold runs from 0 to 10 in steps of 0.5, and **Calibrate** is a switch. When upgrading, let 3.x calibrate again and update any automations that use the old switch or threshold values.
+
+![Earlier display with 0.5 threshold steps](/img/applications/espectre/c5-espectre.png)
+
+![Home Assistant entities on earlier firmware](/img/applications/espectre/esphome.png)

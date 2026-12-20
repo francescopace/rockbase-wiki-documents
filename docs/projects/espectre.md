@@ -6,41 +6,37 @@ description: Contactless human motion detection based on ESP32 and WiFi CSI
 
 # ESPectre: Human Motion Detection Based on WiFi CSI
 
-ESPectre is a contactless human motion detection project that runs on the ESP32. It analyzes Channel State Information (CSI) in 2.4 GHz WiFi links and detects human motion from the fluctuations that movement introduces into the wireless signal — no cameras or wearables required.
+[ESPectre](https://github.com/francescopace/espectre) detects motion by measuring changes in Wi-Fi Channel State Information (CSI) while the ESP32 is connected to its access point. On the [NM-CYD-C5](/docs/products/nm-cyd-c5), the display shows motion and lets you adjust sensitivity without Home Assistant.
+
+**[Install ESPectre 3.x on the NM-CYD-C5](./espectre-nm-cyd-c5-usage)**
 
 ## Features
 
 | Feature | Description |
 |---------|-------------|
-| Contactless sensing | Detects motion using existing WiFi signals; captures no images or audio |
-| Dual detection algorithms | Supports both MVS (moving variance) and ML (machine learning) detection |
-| Adaptive calibration | Automatically selects subcarriers via NBVI and computes detection thresholds from ambient noise |
-| Multiple access methods | Integrates with Home Assistant via ESPHome, plus web and Bluetooth monitors |
-| Local visualization | Displays the Movement score, detection threshold, and motion state on devices with a screen |
+| Contactless sensing | Uses Wi-Fi signals without cameras, microphones, or wearables. |
+| Detection profiles | Choose Lightweight or High Accuracy in ESPectre 3.x. |
+| Calibration | The default Lightweight profile sets a threshold at startup. |
+| Integration | Use Home Assistant through ESPHome or connect to [Device settings](https://espectre.dev/tools/device-settings/). |
+| Local controls | View the graph, adjust the threshold, and recalibrate on the touchscreen. |
 
 ## How It Works
 
-ESPectre continuously collects the WiFi CSI data received by the ESP32, filters the selected subcarriers, and computes features. It outputs two core results:
+As you move around a room, the signal paths between the access point and the board change. ESPectre measures those changes and reports two values.
 
-- **Movement Score**: the current motion intensity in the environment;
-- **Motion Detected**: the motion state derived from the Movement Score with thresholding and hysteresis.
+- **Movement Score** ranges from 0 to 1 and describes the strength of the motion signal.
+- **Motion Detected** turns on after consecutive readings above the threshold and clears after consecutive readings below it.
 
-Run a calibration on first deployment or whenever the environment changes significantly. Calibration collects data from a static environment, selects suitable CSI subcarriers, and computes an adaptive threshold. Recalibrate when the device is moved, the furniture layout changes, or false positives/negatives become noticeable.
+Try walking through the room, then standing still. A person who stays still can stop triggering motion.
 
 ## NM-CYD-C5 Adaptation
 
-The [NM-CYD-C5](/docs/products/nm-cyd-c5) combines an ESP32-C5, a 2.8-inch 320×240 display, and an XPT2046 resistive touch panel. On top of the core ESPectre detection capabilities, the adapted firmware adds a local real-time curve, a threshold line, touch-based threshold adjustment, and one-tap calibration — so the device can be used for daily monitoring and operation without relying on Home Assistant.
+The [display example](./espectre-nm-cyd-c5) uses the 2.8-inch 320×240 display and XPT2046 touch panel. The header shows the board's IP address, the current motion state, and the selected profile. The graph highlights scores above the threshold in red.
 
-The NM-CYD-C5 version provides the following on-screen capabilities:
-
-- Real-time Movement curve, with segments above the threshold highlighted in a different color;
-- Threshold line plus `MOTION`, `IDLE`, and `CALIBRATING` status indicators;
-- Touch buttons to adjust the threshold in 0.5 steps;
-- Direct NBVI recalibration triggered from the screen;
-- Device IP address and WiFi signal strength display.
+Use the outer buttons to adjust the threshold in steps of 0.05. Tap **CALIBRATE** after changing the room layout and keep the room still while calibration runs.
 
 ## Resources
 
-- [ESPectre upstream repository](https://github.com/francescopace/espectre)
-- [RockBase IoT Web Flasher](https://flash.rockbaseiot.com)
-- [NM-CYD-C5 hardware repository](https://github.com/RockBase-iot/NM-CYD-C5)
+- [ESPectre 3.2.3 board guide](https://github.com/francescopace/espectre/blob/3.2.3/src/cpp/frontend/esphome/examples/NM-CYD-C5/USAGE-NM-CYD-C5.md)
+- [RockBase IoT Web Flasher](https://flash.rockbaseiot.com) — check the firmware version before choosing a build.
+- [NM-CYD-C5 hardware repository](https://github.com/RockBase-lab/NM-CYD-C5)
