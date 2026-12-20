@@ -37,6 +37,6 @@ Use the outer buttons to adjust the threshold in steps of 0.05. Tap **CALIBRATE*
 
 ## Resources
 
-- [ESPectre board guide for the NM-CYD-C5](https://github.com/francescopace/espectre/blob/main/src/cpp/frontend/esphome/examples/NM-CYD-C5/USAGE-NM-CYD-C5.md)
+- [Download the NM-CYD-C5 YAML and install it with ESPHome](./espectre-nm-cyd-c5-usage#download-and-install)
 - [RockBase IoT Web Flasher](https://flash.rockbaseiot.com) — check the firmware version before choosing a build.
 - [NM-CYD-C5 hardware repository](https://github.com/RockBase-lab/NM-CYD-C5)

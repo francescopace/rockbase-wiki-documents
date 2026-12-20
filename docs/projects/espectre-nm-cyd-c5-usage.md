@@ -1,28 +1,40 @@
 ---
 sidebar_position: 3
 title: ESPectre × NM-CYD-C5 Usage Guide
-description: Build the ESPectre 3.x touchscreen example, connect to Wi-Fi, and add the NM-CYD-C5 to Home Assistant.
+description: Download the ESPHome configuration for the NM-CYD-C5 touchscreen, install it over USB, and connect to Wi-Fi.
 ---
+
+import useBaseUrl from '@docusaurus/useBaseUrl';
 
 # ESPectre × NM-CYD-C5 Usage Guide
 
-Use the [NM-CYD-C5 example](https://github.com/francescopace/espectre/blob/main/src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml) to see motion and adjust sensitivity on the touchscreen. Home Assistant is optional. The standard ESP32-C5 firmware leaves the screen blank.
+Use the NM-CYD-C5 touchscreen to see motion, adjust sensitivity, and recalibrate the sensor. The display works with or without Home Assistant.
 
 If your screen shows `THR +0.5`, see [Earlier firmware](#earlier-firmware) below.
 
-## Build and install the display firmware
+## Download and install
 
-Download **Source code (zip)** from the [latest ESPectre release](https://github.com/francescopace/espectre/releases/latest) and extract the entire archive. The touchscreen example uses other files in the repository.
+<a href={useBaseUrl('/downloads/espectre-cyd-c5.yaml')} download="espectre-cyd-c5.yaml">Download espectre-cyd-c5.yaml</a>
 
-Follow the [CLI setup instructions](https://github.com/francescopace/espectre/blob/main/docs/CLI.md#local-build-prerequisites) in `docs/CLI.md` from that release to install the Python dependencies. Connect the NM-CYD-C5 with a USB data cable and run these commands from the repository root. On Windows, replace `./espectre` with `.\espectre.cmd`.
+This single file configures the board, display, touch panel, and Home Assistant entities. [ESPHome](https://esphome.io/install/) downloads the ESPectre 3.2.3 component and the Roboto font during setup. You need internet access for the first build and a USB data cable for the first installation. Use a trusted local network.
+
+### ESPHome Device Builder
+
+1. In Device Builder, create a device and choose **Import from File**.
+2. Select `espectre-cyd-c5.yaml` and save the configuration. You will set up Wi-Fi after installation.
+3. Connect the NM-CYD-C5 to your computer by USB. Choose **Install**, follow the USB installation prompts, and select the board's serial port.
+4. Once the board starts, [connect it to Wi-Fi](#first-time-provisioning).
+
+### ESPHome command line
+
+If you prefer the command line, open a terminal in the folder containing the downloaded YAML. Connect the board by USB, run these commands, and select its serial port when prompted.
 
 ```bash
-./espectre esphome config --chip c5 --config src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml
-./espectre esphome build --chip c5 --config src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml
-./espectre esphome flash --chip c5 --config src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml
+esphome config espectre-cyd-c5.yaml
+esphome run espectre-cyd-c5.yaml --no-logs
 ```
 
-For later updates, rebuild with the same configuration. To upload over Wi-Fi, add `--device` followed by the IP address on the screen to the flash command.
+Keep the YAML for future updates. Once the board is on Wi-Fi, you can install wirelessly in Device Builder or add `--device` followed by the IP address on the screen to the `esphome run` command.
 
 ## First-Time Provisioning
 
@@ -31,7 +43,7 @@ For later updates, rebuild with the same configuration. To upload over Wi-Fi, ad
 3. Choose a 2.4 GHz network and enter the password. The ESP32-C5 also supports 5 GHz, but detection quality on that band has not been characterized.
 4. Wait for the IP address to appear at the top left. Leave the room still while the default Lightweight profile calibrates.
 
-You can also configure Wi-Fi over USB with Improv Serial. From the repository root, run `./espectre provision --chip c5 --frontend esphome --ssid MyNetwork` with your network name.
+You can also set up Wi-Fi over USB using Improv Serial in [ESPHome Web](https://web.esphome.io/).
 
 ## Screen Operation
 
@@ -61,9 +73,9 @@ On the same trusted network, open [ESPectre Device settings](https://espectre.de
 
 | Symptom | Solution |
 |---------|----------|
-| The board connects, but the display is blank | Check that you used `espectre-cyd-c5.yaml` for both the build and the upload. |
+| The board connects, but the display is blank | The generic ESP32-C5 image lacks display support. Install the [NM-CYD-C5 configuration](#download-and-install) over USB. |
 | The screen still shows `NO WIFI` | Check the network credentials and try USB provisioning. |
-| The touchscreen works, but motion and threshold are missing in Home Assistant | The 3.2.3 display example keeps five entities internal. Rebuild and upload the board example from a newer release that names those entities. |
+| The touchscreen works, but motion and threshold are missing in Home Assistant | Check that you installed [the YAML from this guide](#download-and-install). It gives the five display entities explicit names so ESPHome exposes them to Home Assistant. |
 | The touch buttons are offset | Adjust the four values in `touchscreen.calibration` in the [display configuration](./espectre-nm-cyd-c5). |
 | Motion readings are unstable | Check [sensor placement](https://espectre.dev/guides/placement/) and recalibrate with the room still. |
 
