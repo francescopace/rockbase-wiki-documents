@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # ESPectre for the RockBase NM-CYD-C5 touchscreen (ESP32-C5).
 # Adapted from the ESPectre 3.2.3 C5 and NM-CYD-C5 examples by Francesco Pace
-# and RockBase IoT. https://github.com/francescopace/espectre/tree/3.2.3
+# and RockBase IoT.
 #
 # Open this file in ESPHome Device Builder. Install over USB, then join
 # ESPectre Fallback and open http://192.168.4.1 to configure Wi-Fi.
-# Use a trusted network. Home Assistant and the browser tools are optional.
+# Use a trusted network. For optional Direct HTTP, see the NM-CYD-C5 usage guide.
 
 # Pin mapping (NM-CYD-C5, shared SPI bus):
 # - SPI:   SCK=GPIO6, MISO=GPIO2, MOSI=GPIO7
@@ -14,27 +14,12 @@
 # - SD:    CS=GPIO10 (unused here, shares the same SPI bus)
 # - RGB:   WS2812 on GPIO27 (unused here)
 
-substitutions:
-  espectre_version: "3.2.3"
-
-external_components:
-  - source:
-      type: git
-      url: https://github.com/francescopace/espectre
-      ref: ${espectre_version}
-      path: src/cpp/frontend/esphome/components
-    components: [espectre]
-    refresh: never
-
 esphome:
   name: espectre
   friendly_name: ESPectre
-  min_version: 2026.7.0
-  # Keep the hostname unique when one official image is used on multiple devices.
+  min_version: 2026.11.0
+  # Keep the hostname unique when installing on multiple devices.
   name_add_mac_suffix: true
-  project:
-    name: francescopace.espectre
-    version: "${espectre_version}"
 
 esp32:
   variant: ESP32C5
@@ -44,7 +29,7 @@ esp32:
 
 # WiFi with fallback AP for provisioning
 wifi:
-  # ESP32-C5 defaults to AUTO when band_mode is omitted.
+  power_save_mode: none  # Keep the radio awake for CSI measurements.
   ap:
     ssid: "ESPectre Fallback"
 
@@ -52,7 +37,6 @@ captive_portal:
 
 # Improv provisioning via USB
 improv_serial:
-  next_url: "https://espectre.dev/tools/device-settings/?target={{ip_address}}"
 
 # Logging
 logger:
@@ -84,39 +68,40 @@ globals:
     type: int
     initial_value: '0'
 
+# ESPHome's built-in ESPectre component handles sensing and local controls.
 espectre:
   id: espectre_csi
-  detection_algorithm: lightweight # lightweight (default) or high_accuracy
-  traffic_generator_mode: ping # ping (default), dns (UDP), dns_tcp, wifi_raw, or external
-  evaluation_interval_ms: 250 # 250-1000 recommended; detector and live telemetry interval
-  direct_api: true # Set false to disable Direct HTTP, SSE, raw CSI, and Direct mDNS discovery
-  movement_sensor:
-    id: espectre_movement_score
-    name: "Movement Score"
-    on_value:
-      then:
-        - lambda: |-
-            if (!std::isfinite(x)) return;
-            auto &hist = id(movement_history);
-            int &head = id(movement_head);
-            int &count = id(movement_count);
-            const int capacity = hist.size();
-            hist[head] = x;
-            head = (head + 1) % capacity;
-            if (count < capacity) count++;
-  motion_sensor:
-    id: espectre_motion_detected
-    name: "Motion Detected"
-  detector_select:
-    id: espectre_detection_profile
-    name: "Detection Profile"
-  threshold_number:
-    id: espectre_threshold
-    name: "Threshold"
-  calibration_active_sensor:
-    id: espectre_calibration_active
-    name: "Calibration Active"
-  recalibrate_button:
+  detection_algorithm: lightweight
+  traffic_generator_mode: ping
+  evaluation_interval: 250ms
+
+select:
+  - platform: espectre
+    detection_algorithm:
+      id: espectre_detection_profile
+      name: "Detection Profile"
+    traffic_generator_mode:
+      name: "CSI Traffic Source"
+    csi_sample_spacing:
+      name: "CSI Packet Spacing"
+
+number:
+  - platform: espectre
+    threshold:
+      id: espectre_threshold
+      name: "Threshold"
+    motion_on_hits:
+      name: "Motion On Hits"
+    motion_off_hits:
+      name: "Motion Off Hits"
+
+switch:
+  - platform: espectre
+    sensing:
+      name: "Sensing Enabled"
+
+button:
+  - platform: espectre
     id: espectre_recalibrate
     name: "Recalibrate"
 
@@ -126,6 +111,22 @@ interval:
       - component.update: cyd_display
 
 sensor:
+  - platform: espectre
+    movement:
+      id: espectre_movement_score
+      name: "Movement Score"
+      accuracy_decimals: 2
+      on_value:
+        then:
+          - lambda: |-
+              if (!std::isfinite(x)) return;
+              auto &hist = id(movement_history);
+              int &head = id(movement_head);
+              int &count = id(movement_count);
+              const int capacity = hist.size();
+              hist[head] = x;
+              head = (head + 1) % capacity;
+              if (count < capacity) count++;
   - platform: wifi_signal
     name: "WiFi Signal"
     id: wifi_rssi
@@ -289,6 +290,13 @@ touchscreen:
       mirror_y: false
 
 binary_sensor:
+  - platform: espectre
+    motion:
+      id: espectre_motion_detected
+      name: "Motion Detected"
+    calibrating:
+      id: espectre_calibration_active
+      name: "Calibration Active"
   - platform: touchscreen
     touchscreen_id: cyd_touch
     id: btn_thr_minus

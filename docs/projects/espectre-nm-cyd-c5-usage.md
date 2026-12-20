@@ -16,7 +16,9 @@ If your screen shows `THR +0.5`, see [Earlier firmware](#earlier-firmware) below
 
 <a href={useBaseUrl('/downloads/espectre-cyd-c5.yaml')} download="espectre-cyd-c5.yaml">Download espectre-cyd-c5.yaml</a>
 
-This single file configures the board, display, touch panel, and Home Assistant entities. [ESPHome](https://esphome.io/install/) downloads the ESPectre 3.2.3 component and the Roboto font during setup. You need internet access for the first build and a USB data cable for the first installation. Use a trusted local network.
+Use [ESPHome](https://esphome.io/install/) **2026.11.0 or later**. This file configures the display, touch panel, and Home Assistant entities. It uses the [built-in ESPectre component](https://esphome.io/components/espectre/) for motion detection. The standard installation needs no files from the ESPectre GitHub repository.
+
+The first build needs internet access to download dependencies, including the ESPectre SDK from the ESP Component Registry and the Roboto font. Use a USB data cable for the first installation and a trusted local network for the board.
 
 ### ESPHome Device Builder
 
@@ -55,7 +57,7 @@ Walk across the room after calibration. Watch for `IDLE` to change to `MOTION`. 
 | `THR -0.05` | Lower the threshold if the sensor misses movement. |
 | `CALIBRATE` | Recalibrate after changing the room layout. Keep the room still until `CALIBRATING...` clears. |
 
-The threshold ranges from 0 to 1. Manual changes take effect immediately and last until recalibration or restart. Restart the board after moving it to a new location.
+The threshold ranges from 0 to 1. Manual changes take effect immediately. Recalibrating, changing the detection profile, or restarting the board resets the threshold. Restart the board after moving it to a new location.
 
 ## Adding to Home Assistant
 
@@ -65,9 +67,28 @@ The threshold ranges from 0 to 1. Manual changes take effect immediately and las
 
 Use **Motion Detected** as an automation trigger. **Movement Score** and **Threshold** correspond to the graph and its dashed line. **Recalibrate** starts calibration, and **Calibration Active** reports its progress as on or off. **Detection Profile** selects Lightweight or High Accuracy. **WiFi Signal** shows the signal strength in dBm.
 
-## Web tools
+## Optional Direct HTTP
 
-On the same trusted network, open [ESPectre Device settings](https://espectre.dev/tools/device-settings/) and enter the IP address on the display. This example uses Direct HTTP. Use ESPHome for firmware updates.
+Direct HTTP is off by default. You can use the touchscreen, set up Wi-Fi, and connect to Home Assistant without it.
+
+To use [ESPectre Device settings](https://espectre.dev/tools/device-settings/) or the ESPectre CLI over HTTP, append both blocks below at the end of the downloaded YAML. Keep the existing `espectre:` section. Only this option fetches the Direct add-on and its matching SDK from the ESPectre GitHub repository.
+
+```yaml
+external_components:
+  - source:
+      type: git
+      url: https://github.com/francescopace/espectre
+      ref: "3.2.3"
+      path: src/cpp/frontend/esphome/components
+    components: [espectre_direct]
+    refresh: never
+
+espectre_direct:
+```
+
+Validate and reinstall the configuration with ESPHome. During code generation, ESPHome may report that the SDK version was `replaced by None`. This happens when it switches from a registry version to the SDK directory bundled with the add-on.
+
+On the same trusted network, open Device settings and enter the IP address shown on the display. To turn Direct HTTP off again, remove both blocks and reinstall.
 
 ## Troubleshooting
 
@@ -75,7 +96,7 @@ On the same trusted network, open [ESPectre Device settings](https://espectre.de
 |---------|----------|
 | The board connects, but the display is blank | The generic ESP32-C5 image lacks display support. Install the [NM-CYD-C5 configuration](#download-and-install) over USB. |
 | The screen still shows `NO WIFI` | Check the network credentials and try USB provisioning. |
-| The touchscreen works, but motion and threshold are missing in Home Assistant | Check that you installed [the YAML from this guide](#download-and-install). It gives the five display entities explicit names so ESPHome exposes them to Home Assistant. |
+| The touchscreen works, but motion and threshold are missing in Home Assistant | Check that you installed [the YAML from this guide](#download-and-install). It declares the sensor and control entities that ESPHome exposes to Home Assistant. |
 | The touch buttons are offset | Adjust the four values in `touchscreen.calibration` in the [display configuration](./espectre-nm-cyd-c5). |
 | Motion readings are unstable | Check [sensor placement](https://espectre.dev/guides/placement/) and recalibrate with the room still. |
 

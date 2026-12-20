@@ -17,7 +17,7 @@ description: Contactless human motion detection based on ESP32 and WiFi CSI
 | Contactless sensing | Uses Wi-Fi signals without cameras, microphones, or wearables. |
 | Detection profiles | Choose Lightweight or High Accuracy in ESPectre 3.x. |
 | Calibration | The default Lightweight profile sets a threshold at startup. |
-| Integration | Use Home Assistant through ESPHome or connect to [Device settings](https://espectre.dev/tools/device-settings/). |
+| Integration | Connect Home Assistant through ESPHome. Enable [optional Direct HTTP](./espectre-nm-cyd-c5-usage#optional-direct-http) to use ESPectre Device settings. |
 | Local controls | View the graph, adjust the threshold, and recalibrate on the touchscreen. |
 
 ## How It Works

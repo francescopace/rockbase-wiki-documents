@@ -6,7 +6,7 @@ description: ESPectre display, touch, and ESPHome integration for the NM-CYD-C5
 
 # ESPectre Implementation on NM-CYD-C5
 
-The [NM-CYD-C5 configuration](./espectre-nm-cyd-c5-usage#download-and-install) combines the ESP32-C5 settings, display driver, touch controls, and Home Assistant entities in one ESPHome YAML file. ESPHome fetches the [ESPectre 3.2.3 component](https://github.com/francescopace/espectre/tree/3.2.3/src/cpp/frontend/esphome/components/espectre) automatically.
+The [NM-CYD-C5 configuration](./espectre-nm-cyd-c5-usage#download-and-install) combines the ESP32-C5 settings, display driver, touch controls, and Home Assistant entities in one YAML file. It uses the [ESPectre component built into ESPHome](https://esphome.io/components/espectre/). The [optional Direct HTTP add-on](./espectre-nm-cyd-c5-usage#optional-direct-http) connects the board to ESPectre's browser tools and CLI.
 
 ## Hardware Mapping
 
@@ -26,15 +26,15 @@ Reference touch calibration range: X: 185–3700, Y: 250–3800. Resistive touch
 
 The touchscreen and Home Assistant share these ESPHome entities. The three touch zones remain internal to the device. Setting `api.reboot_timeout` to `0s` keeps the display running when no Home Assistant client connects.
 
-| Data or State | ESPHome Entity | Screen Use |
+| Home Assistant Entity | ESPHome Platform and Key | Screen Use |
 |---------------|----------------|------------|
-| Movement score | `movement_sensor` | Adds each valid score to the graph |
-| Motion state | `motion_sensor` | Shows `IDLE` or `MOTION` |
-| Detection profile | `detector_select` | Shows `lightweight` or `high_accuracy` |
-| Threshold | `threshold_number` | Draws the dashed line and accepts touch adjustments |
-| Calibration state | `calibration_active_sensor` | Shows `CALIBRATING...` and changes the center button to `...WAIT...` |
-| Calibration request | `recalibrate_button` | Starts recalibration |
-| Wi-Fi signal | `wifi_signal` | Shows RSSI in dBm |
+| Movement Score | `sensor` → `movement` | Adds each valid score to the graph |
+| Motion Detected | `binary_sensor` → `motion` | Shows `IDLE` or `MOTION` |
+| Detection Profile | `select` → `detection_algorithm` | Shows `lightweight` or `high_accuracy` |
+| Threshold | `number` → `threshold` | Draws the dashed line and accepts touch adjustments |
+| Calibration Active | `binary_sensor` → `calibrating` | Shows `CALIBRATING...` and changes the center button to `...WAIT...` |
+| Recalibrate | `button` → `espectre` | Starts recalibration |
+| WiFi Signal | `sensor` → `wifi_signal` | Shows RSSI in dBm |
 
 The default evaluation interval is 250 ms. At four scores per second, the 272-sample buffer holds about 68 seconds of history. The graph scales to the recorded peak and current threshold. Segments above the threshold appear in red, and the rest appear in cyan.
 
@@ -64,7 +64,7 @@ The header shows `NO WIFI` until the board connects. The motion indicator reads 
 | `CALIBRATE` | Press `espectre_recalibrate` and show the calibration state. |
 | `THR +0.05` | Raise the threshold by 0.05, up to 1. |
 
-The two threshold controls wait for a valid value. Changes take effect immediately and last until recalibration or restart. Keep the room still during calibration.
+The two threshold controls wait for a valid value. Changes take effect immediately and last until recalibration, a profile change, or a restart. Keep the room still during calibration.
 
 ## Refresh and Shared-SPI Constraints
 
