@@ -6,7 +6,7 @@ description: ESPectre display, touch, and ESPHome integration for the NM-CYD-C5
 
 # ESPectre Implementation on NM-CYD-C5
 
-The [ESPectre 3.2.3 display configuration](https://github.com/francescopace/espectre/blob/3.2.3/src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml) adds a motion graph, threshold controls, and calibration to the [NM-CYD-C5](/docs/products/nm-cyd-c5). It extends the ESP32-C5 example in YAML and uses the existing ESPectre component. For installation, see the [usage guide](./espectre-nm-cyd-c5-usage).
+The [ESPectre display configuration](https://github.com/francescopace/espectre/blob/main/src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml) adds a motion graph, threshold controls, and calibration to the [NM-CYD-C5](/docs/products/nm-cyd-c5). It extends the ESP32-C5 example in YAML and uses the existing ESPectre component. For installation, see the [usage guide](./espectre-nm-cyd-c5-usage).
 
 ## Hardware Mapping
 
@@ -24,7 +24,7 @@ Reference touch calibration range: X: 185–3700, Y: 250–3800. Resistive touch
 
 ## Visualization Data
 
-The configuration uses these ESPHome entities. The [usage guide](./espectre-nm-cyd-c5-usage) adds names to the display entities so Home Assistant can use them too.
+The touchscreen and Home Assistant share these ESPHome entities. The three touch zones remain internal to the device.
 
 | Data or State | ESPHome Entity | Screen Use |
 |---------------|----------------|------------|

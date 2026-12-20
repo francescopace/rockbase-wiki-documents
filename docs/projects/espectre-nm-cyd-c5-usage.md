@@ -6,39 +6,20 @@ description: Build the ESPectre 3.x touchscreen example, connect to Wi-Fi, and a
 
 # ESPectre × NM-CYD-C5 Usage Guide
 
-Use the [NM-CYD-C5 example](https://github.com/francescopace/espectre/blob/3.2.3/src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml) to see motion and adjust sensitivity on the touchscreen. Home Assistant is optional. The standard ESP32-C5 firmware leaves the screen blank.
+Use the [NM-CYD-C5 example](https://github.com/francescopace/espectre/blob/main/src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml) to see motion and adjust sensitivity on the touchscreen. Home Assistant is optional. The standard ESP32-C5 firmware leaves the screen blank.
 
-This guide uses **ESPectre 3.2.3**. If your screen shows `THR +0.5`, see [Earlier firmware](#earlier-firmware) below.
+If your screen shows `THR +0.5`, see [Earlier firmware](#earlier-firmware) below.
 
 ## Build and install the display firmware
 
-Download the [ESPectre 3.2.3 source](https://github.com/francescopace/espectre/tree/3.2.3) using **Code → Download ZIP**, or check out that tag. Keep the whole directory together. The display example includes the C5 configuration, the ESPHome component, and the SDK from this checkout.
+Download **Source code (zip)** from the [latest ESPectre release](https://github.com/francescopace/espectre/releases/latest) and extract the entire archive. The touchscreen example uses other files in the repository.
 
-Follow the [CLI setup instructions](https://github.com/francescopace/espectre/blob/3.2.3/docs/CLI.md#local-build-prerequisites) to install the Python dependencies. In the repository root, next to the `espectre` command, save this file as **`rockbase-c5.yaml`**. It gives the five display entities names so ESPHome also exposes them to Home Assistant.
-
-```yaml
-packages:
-  display_board: !include src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml
-
-espectre:
-  movement_sensor:
-    name: Movement Score
-  motion_sensor:
-    name: Motion Detected
-  threshold_number:
-    name: Threshold
-  calibration_active_sensor:
-    name: Calibration Active
-  recalibrate_button:
-    name: Recalibrate
-```
-
-Connect the NM-CYD-C5 with a USB data cable. Run these commands from the same directory. On Windows, replace `./espectre` with `.\espectre.cmd`.
+Follow the [CLI setup instructions](https://github.com/francescopace/espectre/blob/main/docs/CLI.md#local-build-prerequisites) in `docs/CLI.md` from that release to install the Python dependencies. Connect the NM-CYD-C5 with a USB data cable and run these commands from the repository root. On Windows, replace `./espectre` with `.\espectre.cmd`.
 
 ```bash
-./espectre esphome config --chip c5 --config rockbase-c5.yaml
-./espectre esphome build --chip c5 --config rockbase-c5.yaml
-./espectre esphome flash --chip c5 --config rockbase-c5.yaml
+./espectre esphome config --chip c5 --config src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml
+./espectre esphome build --chip c5 --config src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml
+./espectre esphome flash --chip c5 --config src/cpp/frontend/esphome/examples/espectre-cyd-c5.yaml
 ```
 
 For later updates, rebuild with the same configuration. To upload over Wi-Fi, add `--device` followed by the IP address on the screen to the flash command.
@@ -80,9 +61,9 @@ On the same trusted network, open [ESPectre Device settings](https://espectre.de
 
 | Symptom | Solution |
 |---------|----------|
-| The board connects, but the display is blank | Check that you built and flashed `rockbase-c5.yaml` with the display package. |
+| The board connects, but the display is blank | Check that you used `espectre-cyd-c5.yaml` for both the build and the upload. |
 | The screen still shows `NO WIFI` | Check the network credentials and try USB provisioning. |
-| Motion and threshold are missing in Home Assistant | Check the five names in `rockbase-c5.yaml`, then rebuild and upload that file. ESPHome keeps entities with only an ID internal. |
+| The touchscreen works, but motion and threshold are missing in Home Assistant | The 3.2.3 display example keeps five entities internal. Rebuild and upload the board example from a newer release that names those entities. |
 | The touch buttons are offset | Adjust the four values in `touchscreen.calibration` in the [display configuration](./espectre-nm-cyd-c5). |
 | Motion readings are unstable | Check [sensor placement](https://espectre.dev/guides/placement/) and recalibrate with the room still. |
 
